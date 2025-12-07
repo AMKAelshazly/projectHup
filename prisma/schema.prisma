@@ -1,0 +1,101 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== Student ====================
+
+model Student {
+  id           Int     @id @default(autoincrement())
+  name         String
+  username     String  @unique
+  email        String?
+  passwordHash String
+
+  // علاقة واحد-لكتير مع المشاريع
+  projects Project[]
+}
+
+// ==================== Professor ====================
+
+model Professor {
+  id           Int     @id @default(autoincrement())
+  name         String
+  email        String? @unique
+  username     String  @unique
+  passwordHash String
+
+  // الكومنتات اللي كتبها الدكتور
+  comments ProjectComment[]
+
+  createdAt DateTime @default(now())
+}
+
+// ==================== Comments ====================
+
+model ProjectComment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+
+  projectId   Int
+  professorId Int
+
+  project   Project   @relation(fields: [projectId], references: [id])
+  professor Professor @relation(fields: [professorId], references: [id])
+}
+
+// ==================== Project Attachment ====================
+// مرفقات المشروع (كتير)
+
+model ProjectAttachment {
+  id        Int     @id @default(autoincrement())
+  url       String
+  type      String // "image" | "video" | "file"
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId Int
+}
+
+// ==================== Project ====================
+
+model Project {
+  id           Int     @id @default(autoincrement())
+  title        String
+  description  String
+  department   String
+  technologies String
+  link         String?
+
+  status ProjectStatus @default(PENDING)
+
+  studentName  String?
+  studentEmail String?
+
+  contactEmail    String?
+  contactPhone    String?
+  contactLinkedIn String?
+  rejectionReason String?
+
+  likes Int @default(0)
+
+  student   Student? @relation(fields: [studentId], references: [id])
+  studentId Int?
+
+  // ✅ مرفقات المشروع (كتير)
+  attachments ProjectAttachment[]
+  comments    ProjectComment[]
+}
+
+// ==================== Enums ====================
+
+enum ProjectStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
